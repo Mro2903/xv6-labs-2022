@@ -1,0 +1,6 @@
+1. usertrap
+2. 0x07 - it represents the system call 7 which is the "exec" system call in xv6.
+3. sstatus is 0x200000022 - the 8'th bit is 0. This means that the previous privilege mode was user mode.
+4. lw     a3, 0(zero) # 0x0 - we try to fetch data form address 0. also a3 is num
+5. it is not as scause=0xd means Load Page Fault.
+6. p->name ="initcode" with pid 1
