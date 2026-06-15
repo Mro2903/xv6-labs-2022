@@ -132,6 +132,13 @@ found:
     return 0;
   }
 
+  if((p->usyscall = (struct usyscall *)kalloc()) == 0){
+    freeproc(p);
+    release(&p->lock);
+    return 0;
+  }
+  p->usyscall->pid = p->pid;
+
   // An empty user page table.
   p->pagetable = proc_pagetable(p);
   if(p->pagetable == 0){
@@ -158,6 +165,9 @@ freeproc(struct proc *p)
   if(p->trapframe)
     kfree((void*)p->trapframe);
   p->trapframe = 0;
+  if(p->usyscall)
+    kfree((void*)p->usyscall);
+  p->usyscall = 0;
   if(p->pagetable)
     proc_freepagetable(p->pagetable, p->sz);
   p->pagetable = 0;
@@ -202,6 +212,15 @@ proc_pagetable(struct proc *p)
     return 0;
   }
 
+  // map the usyscall page with read-only permissions.
+  if(mappages(pagetable, USYSCALL, PGSIZE,
+              (uint64)p->usyscall, PTE_R | PTE_U) < 0){
+    uvmunmap(pagetable, TRAMPOLINE, 1, 0);
+    uvmunmap(pagetable, TRAPFRAME, 1, 0);
+    uvmfree(pagetable, 0);
+    return 0;
+  }
+
   return pagetable;
 }
 
@@ -210,6 +229,7 @@ proc_pagetable(struct proc *p)
 void
 proc_freepagetable(pagetable_t pagetable, uint64 sz)
 {
+  uvmunmap(pagetable, USYSCALL, 1, 0);
   uvmunmap(pagetable, TRAMPOLINE, 1, 0);
   uvmunmap(pagetable, TRAPFRAME, 1, 0);
   uvmfree(pagetable, sz);
@@ -680,4 +700,34 @@ procdump(void)
     printf("%d %s %s", p->pid, state, p->name);
     printf("\n");
   }
+}
+
+int
+pgaccess(uint64 base, int len, uint64 mask)
+{
+  uint64 start = PGROUNDDOWN(base);
+
+  if(base >= MAXVA)
+    panic("pgaccess: invalid virtual address");
+  if(len < 0 || start + len * PGSIZE > MAXVA)
+    panic("pgaccess: length out of range");
+  if(len > MAXPGTBL)
+    panic("pgaccess: length too large");
+  struct proc *p = myproc();
+  uint64 va;
+  uint64 bits = 0;
+  for(int i = 0; i < len; i++){
+    va = start + i * PGSIZE;
+    pte_t *pte = walk(p->pagetable, va, 0);
+    if(pte == 0)
+      continue;
+    if((*pte & PTE_V) == 0)
+      continue;
+    if(*pte & PTE_A) {
+      // set entry as accessed by clearing PTE_A and setting bit i of bits.
+      bits |= 1 << i;
+      *pte ^= PTE_A;
+    }
+  }
+  return copyout(p->pagetable, (uint64)mask, (char *)&bits, sizeof(bits));
 }

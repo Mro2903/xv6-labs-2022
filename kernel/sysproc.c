@@ -70,14 +70,17 @@ sys_sleep(void)
 }
 
 
-#ifdef LAB_PGTBL
 int
 sys_pgaccess(void)
 {
-  // lab pgtbl: your code here.
-  return 0;
+  uint64 start_va, mask;
+  int num;
+  argaddr(0, &start_va);
+  argint(1, &num);
+  argaddr(2, &mask);
+  return pgaccess(start_va, num, mask);
 }
-#endif
+
 
 uint64
 sys_kill(void)

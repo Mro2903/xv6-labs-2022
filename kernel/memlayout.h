@@ -70,9 +70,11 @@
 //   TRAPFRAME (p->trapframe, used by the trampoline)
 //   TRAMPOLINE (the same page as in the kernel)
 #define TRAPFRAME (TRAMPOLINE - PGSIZE)
-#ifdef LAB_PGTBL
+
 #define USYSCALL (TRAPFRAME - PGSIZE)
 
+// The following is C-only. Assembly including this header will fail
+#ifndef __ASSEMBLER__
 struct usyscall {
   int pid;  // Process ID
 };

@@ -1,0 +1,2 @@
+1. every syscall that retrives static data (that does not chang)
+syscalls like: getpid, getppid, uptime, etc.
