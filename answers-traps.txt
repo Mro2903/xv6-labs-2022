@@ -1,0 +1,5 @@
+1. registers a0, ..., a7 are used to pass arguments
+2. f does not call g, it is just inlined in f. and main does not call f, the resault of f is precalculated and 12 is passed insted of f(8) + 1
+3. at 0x61c
+4. 0x40, the return address
+5. He110 World
