@@ -1,0 +1,1 @@
+1. if both threads want to insert a new entry into the same bucket. they can try to ovrride the same next pointer. This can cause one of the threads to lose its entry, leading to data loss or corruption.
