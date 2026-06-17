@@ -78,15 +78,14 @@ usertrap(void)
 
   // give up the CPU if this is a timer interrupt.
   if(which_dev == 2) {
-    // fist ++ the ticks, then check if the process is killed, and only then yield.
-    if(p->interval == 0) goto yield_tag;
-    if(++p->ticks >= p->interval){
-      p->trapframe->epc = p->handler;
-      p->ticks = 0;
+    if(p->interval != 0) {
+      if(++(p->ticks) == p->interval) {
+        memmove(p->alarm_trapframe, p->trapframe, sizeof(struct trapframe));
+        p->trapframe->epc = p->handler;
+      }
     }
-  }
-yield_tag:
     yield();
+  }
 
   usertrapret();
 }
