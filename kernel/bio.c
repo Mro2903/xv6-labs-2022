@@ -68,6 +68,7 @@ bget(uint dev, uint blockno)
   // Is the block already cached?
   for(b = bcache.hash_table[blockno % NBUCKET].next; b != &bcache.hash_table[blockno % NBUCKET]; b = b->next){
     if(b->dev == dev && b->blockno == blockno){
+      // if so lock and return it.
       b->refcnt++;
       release(&bcache.locks[blockno % NBUCKET]);
       acquiresleep(&b->lock);
@@ -80,8 +81,10 @@ bget(uint dev, uint blockno)
   // Not cached.
   for(int i = 0; i < NBUCKET; i++) {
     acquire(&bcache.locks[i]);
+    // Try to find an unused buffer in a hash bucket.
       for(b = bcache.hash_table[i].prev; b != &bcache.hash_table[i]; b = b->prev){
         if(b->refcnt == 0) {
+          // if so, move it to the hash bucket for the new block and return it.
           b->dev = dev;
           b->blockno = blockno;
           b->valid = 0;
