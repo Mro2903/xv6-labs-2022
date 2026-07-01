@@ -1,0 +1,138 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug xv6 Kernel",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/kernel/kernel",
+            "args": [],
+            "stopAtEntry": true,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb-multiarch",
+            "miDebuggerArgs": "-nx",
+            "setupCommands": [
+                {
+                    "description": "Set architecture to RISC-V",
+                    "text": "-gdb-set architecture riscv:rv64",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Force manual terminal connection",
+                    "text": "-interpreter-exec console \"target remote 127.0.0.1:26000\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+        },
+        {
+            "name": "Debug xv6 User (echo)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/kernel/kernel",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb-multiarch",
+            "miDebuggerArgs": "-nx",
+            "setupCommands": [
+                {
+                    "description": "Set architecture to RISC-V",
+                    "text": "-gdb-set architecture riscv:rv64",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Force manual terminal connection",
+                    "text": "-interpreter-exec console \"target remote 127.0.0.1:26000\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Disable GDB y/n confirmation prompts",
+                    "text": "-interpreter-exec console \"set confirm off\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Force GDB to accept future breakpoints",
+                    "text": "-interpreter-exec console \"set breakpoint pending on\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Automate absolute user symbol loading",
+                    "text": "-interpreter-exec console \"add-symbol-file ${workspaceFolder}/user/_echo 0\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Automatically set breakpoint at user main",
+                    "text": "-interpreter-exec console \"break echo.c:main\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
+        },
+        {
+            "name": "Debug Active User File",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/kernel/kernel",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb-multiarch",
+            "miDebuggerArgs": "-nx",
+            "setupCommands": [
+                {
+                    "description": "Set architecture to RISC-V",
+                    "text": "-gdb-set architecture riscv:rv64",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Force manual terminal connection",
+                    "text": "-interpreter-exec console \"target remote 127.0.0.1:26000\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Disable GDB y/n confirmation prompts",
+                    "text": "-interpreter-exec console \"set confirm off\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Force GDB to accept future breakpoints",
+                    "text": "-interpreter-exec console \"set breakpoint pending on\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Dynamically load active user symbol file",
+                    "text": "-interpreter-exec console \"add-symbol-file ${workspaceFolder}/user/_${fileBasenameNoExtension} 0\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Dynamically set breakpoint at active user main",
+                    "text": "-interpreter-exec console \"break ${fileBasename}:main\"",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
+        }
+    ]
+}

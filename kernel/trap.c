@@ -14,6 +14,49 @@ extern char trampoline[], uservec[], userret[];
 // in kernelvec.S, calls kerneltrap().
 void kernelvec();
 
+uint64 copyonwrite(uint64 va, pagetable_t pagetable) {
+  if(va >= MAXVA)
+    return 0;
+
+  pte_t *pte = walk(pagetable, va, 0);
+  if(pte == 0)
+    return 0;
+  if((*pte & PTE_V) == 0)
+    return 0;
+  if((*pte & PTE_U) == 0)
+    return 0;
+
+  uint64 pa = PTE2PA(*pte);
+  uint flags = PTE_FLAGS(*pte);
+
+  if(*pte & PTE_COW) {
+    acquire(&refcount_lock);
+    int rc = refcount[pa / PGSIZE];
+    if(rc == 1) {
+      *pte |= PTE_W;
+      *pte &= ~PTE_COW;
+      release(&refcount_lock);
+      sfence_vma();
+      return pa;
+    }
+    release(&refcount_lock);
+
+    char *mem = kalloc();
+    if(mem == 0)
+      return 0;
+    memmove(mem, (char*)pa, PGSIZE);
+    
+    *pte = PA2PTE(mem) | ((flags | PTE_W) & ~PTE_COW);
+    kfree((void*)pa);
+    sfence_vma();
+    return (uint64)mem;
+  } else if(*pte & PTE_W) {
+    return pa;
+  } else {
+    return 0;
+  }
+}
+
 extern int devintr();
 
 void
@@ -67,12 +110,18 @@ usertrap(void)
     syscall();
   } else if((which_dev = devintr()) != 0){
     // ok
+  } else if(r_scause() == 15){
+    // page fault
+    // cow
+    if(copyonwrite(r_stval(), p->pagetable) == 0) {
+      printf("usertrap(): copyonwrite failed for va %p pid=%d\n", r_stval(), p->pid);
+      setkilled(p);
+    }
   } else {
     printf("usertrap(): unexpected scause %p pid=%d\n", r_scause(), p->pid);
     printf("            sepc=%p stval=%p\n", r_sepc(), r_stval());
     setkilled(p);
   }
-
   if(killed(p))
     exit(-1);
 
