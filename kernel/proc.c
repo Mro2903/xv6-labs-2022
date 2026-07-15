@@ -146,6 +146,15 @@ found:
   p->context.ra = (uint64)forkret;
   p->context.sp = p->kstack + PGSIZE;
 
+  for(int i = 0; i < VMA_MAX; i++) {
+    p->vmas[i].file = 0;
+    p->vmas[i].start = 0;
+    p->vmas[i].end = 0;
+    p->vmas[i].prot = 0;
+    p->vmas[i].flags = 0;
+    p->vmas[i].offset = 0;
+  }
+
   return p;
 }
 
@@ -308,6 +317,13 @@ fork(void)
       np->ofile[i] = filedup(p->ofile[i]);
   np->cwd = idup(p->cwd);
 
+  for(i = 0; i < VMA_MAX; i++) {
+    if(p->vmas[i].file) {
+      np->vmas[i] = p->vmas[i];
+      filedup(np->vmas[i].file);
+    }
+  }
+
   safestrcpy(np->name, p->name, sizeof(p->name));
 
   pid = np->pid;
@@ -357,6 +373,13 @@ exit(int status)
       struct file *f = p->ofile[fd];
       fileclose(f);
       p->ofile[fd] = 0;
+    }
+  }
+
+  // Unmap all memory mapped regions
+  for(int i = 0; i < VMA_MAX; i++) {
+    if(p->vmas[i].file) {
+      munmap_vma(p, &p->vmas[i], p->vmas[i].start, p->vmas[i].end - p->vmas[i].start);
     }
   }
 

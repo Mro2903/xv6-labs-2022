@@ -5,6 +5,10 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "fs.h"
+#include "sleeplock.h"
+#include "fcntl.h"
+#include "file.h"
 
 struct spinlock tickslock;
 uint ticks;
@@ -15,6 +19,20 @@ extern char trampoline[], uservec[], userret[];
 void kernelvec();
 
 extern int devintr();
+
+static int
+prot2perm(int prot)
+{
+  int perm = 0;
+
+  if(prot & PROT_READ)
+    perm |= PTE_R;
+  if(prot & PROT_WRITE)
+    perm |= PTE_W;
+  if(prot & PROT_EXEC)
+    perm |= PTE_X;
+  return perm;
+}
 
 void
 trapinit(void)
@@ -65,6 +83,49 @@ usertrap(void)
     intr_on();
 
     syscall();
+  // page fault
+  } else if(r_scause() == 13 || r_scause() == 15) {
+    int i;
+    uint64 va = r_stval();
+    for(i = 0; i < VMA_MAX; i++) {
+      struct vma *vma = &p->vmas[i];
+      if (vma->file && va >= vma->start && va < vma->end) {
+        if(r_scause() == 15 && (vma->prot & PROT_WRITE) == 0) {
+          setkilled(p);
+          break;
+        }
+        // if found a matching vma, allocate a new page and map it
+        uint64 pa = (uint64)kalloc();
+        if(pa == 0) {
+          printf("usertrap(): kalloc failed\n");
+          setkilled(p);
+          break;
+        }
+        memset((void*)pa, 0, PGSIZE);
+        uint64 va0 = PGROUNDDOWN(va);
+        if(mappages(p->pagetable, va0, PGSIZE, pa, prot2perm(vma->prot) | PTE_U) < 0) {
+          printf("usertrap(): mappages failed\n");
+          kfree((void*)pa);
+          setkilled(p);
+          break;
+        }
+        // read the page from the file
+        ilock(vma->file->ip);
+        if(readi(vma->file->ip, 0, pa, vma->offset + (va0 - vma->start), PGSIZE) < 0) {
+          iunlock(vma->file->ip);
+          printf("usertrap(): readi failed\n");
+          setkilled(p);
+          break;
+        }
+        iunlock(vma->file->ip);
+        break;
+      }
+    }
+
+    if(i == VMA_MAX) {
+      printf("usertrap(): page fault at %p, no matching vma\n", va);
+      setkilled(p);
+    }
   } else if((which_dev = devintr()) != 0){
     // ok
   } else {
